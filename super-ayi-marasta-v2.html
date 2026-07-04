@@ -1,0 +1,1528 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Süper Ayı Maraş'ta 🐻</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html,body { width:100%; height:100%; overflow:hidden; background:#000; font-family:'Segoe UI',system-ui,sans-serif; touch-action:none; -webkit-user-select:none; user-select:none; }
+  canvas.gl { display:block; }
+
+  #hud { position:fixed; top:calc(10px + env(safe-area-inset-top)); left:14px; right:14px;
+         display:flex; justify-content:space-between; align-items:flex-start; pointer-events:none; z-index:5; }
+  .hudCol { display:flex; flex-direction:column; gap:6px; }
+  .pill { background:rgba(30,20,10,.62); color:#fff; padding:6px 14px; border-radius:20px;
+          font-weight:800; font-size:15px; box-shadow:0 2px 8px rgba(0,0,0,.35); backdrop-filter:blur(3px); width:max-content; }
+  #hudLife { background:rgba(200,40,40,.75); }
+  #hudKey  { background:rgba(180,140,30,.75); }
+  #hudLevel{ background:rgba(40,90,160,.7); }
+  #hudSnd  { pointer-events:auto; cursor:pointer; }
+  #minimap { position:fixed; top:calc(10px + env(safe-area-inset-top)); right:14px; width:150px; height:150px;
+             border-radius:12px; border:2px solid rgba(255,255,255,.5); background:rgba(20,30,20,.55);
+             z-index:5; pointer-events:none; }
+
+  #joyBase { position:fixed; bottom:34px; left:30px; width:130px; height:130px; border-radius:50%;
+             background:rgba(255,255,255,.13); border:2px solid rgba(255,255,255,.4); z-index:6; }
+  #joyKnob { position:absolute; left:50%; top:50%; width:56px; height:56px; border-radius:50%;
+             background:rgba(255,255,255,.55); transform:translate(-50%,-50%); }
+  .abtn { position:fixed; border-radius:50%; display:flex; align-items:center; justify-content:center;
+          color:#fff; font-weight:900; z-index:6; border:2px solid rgba(255,255,255,.55); }
+  #btnA { right:28px; bottom:44px; width:86px; height:86px; font-size:32px; background:rgba(70,160,255,.4); }
+  #btnB { right:126px; bottom:110px; width:64px; height:64px; font-size:24px; background:rgba(255,160,60,.4); }
+  .abtn:active { filter:brightness(1.5); }
+
+  .screen { position:fixed; inset:0; z-index:20; display:flex; flex-direction:column; align-items:center;
+            justify-content:center; text-align:center; color:#fff; padding:20px; overflow:auto;
+            background:linear-gradient(180deg, rgba(18,35,22,.94), rgba(8,16,10,.97)); }
+  .screen h1 { font-size:38px; margin:4px 0 2px; text-shadow:0 4px 0 rgba(0,0,0,.4); color:#ffd24a; }
+  .screen h2 { font-size:17px; color:#ffe9b0; font-weight:600; margin-bottom:6px; }
+  .screen p  { font-size:14px; line-height:1.5; color:#d9f0da; max-width:480px; margin:5px 0; }
+  .dedic { margin-top:10px; padding:12px 22px; border:1px solid rgba(255,210,74,.5); border-radius:14px;
+           background:rgba(255,210,74,.08); }
+  .dedic b { color:#ffd24a; font-size:16px; }
+  .dedic span { display:block; margin-top:6px; color:#ffe9b0; font-style:italic; letter-spacing:1px; }
+  .bigbtn { margin-top:16px; background:linear-gradient(#ffc051,#ec8f12); border:none; color:#3a2200;
+            font-size:20px; font-weight:900; padding:14px 48px; border-radius:16px; cursor:pointer;
+            box-shadow:0 6px 0 #a3650f; }
+  .bigbtn:active { transform:translateY(4px); box-shadow:0 2px 0 #a3650f; }
+  .hidden { display:none !important; }
+  #provMap, #provMap2 { border-radius:14px; border:2px solid rgba(255,255,255,.35); margin-top:10px;
+                        background:#17301c; }
+  #msg { position:fixed; top:24%; left:0; right:0; text-align:center; color:#fff; font-size:23px;
+         font-weight:900; text-shadow:0 3px 6px rgba(0,0,0,.5); z-index:8; pointer-events:none;
+         opacity:0; transition:opacity .4s; }
+</style>
+</head>
+<body>
+
+<div id="hud" class="hidden">
+  <div class="hudCol">
+    <span class="pill" id="hudCoin">🪙 0 / 0</span>
+    <span class="pill" id="hudCub">🐻 0 / 0</span>
+    <span class="pill" id="hudKey">🔑 0</span>
+    <span class="pill" id="hudLife">❤️ 6</span>
+  </div>
+  <div class="hudCol" style="align-items:flex-end; margin-right:164px;">
+    <span class="pill" id="hudLevel">Şehir Merkezi</span>
+    <span class="pill" id="hudSnd">🔊</span>
+  </div>
+</div>
+<canvas id="minimap" class="hidden" width="300" height="300"></canvas>
+
+<div id="joyBase" class="hidden"><div id="joyKnob"></div></div>
+<div class="abtn hidden" id="btnA">A</div>
+<div class="abtn hidden" id="btnB">B</div>
+<div id="msg"></div>
+
+<div class="screen" id="menu">
+  <div style="font-size:64px">🐻</div>
+  <h1>SÜPER AYI MARAŞ'TA</h1>
+  <h2>Kahramanmaraş'ta geçen 3 bölümlük büyük macera</h2>
+  <div class="dedic">
+    <b>Bu oyun Tuna ve Mete'ye hediye olarak geliştirilmiştir</b>
+    <span>— Şeref KOCA</span>
+  </div>
+  <canvas id="provMap" width="640" height="360" style="width:min(92vw,420px)"></canvas>
+  <p>🎮 Joystick: hareket • A: zıpla / kurtar / sandık aç • B: koş • Sağ yarıyı sürükle: kamera<br>
+     ⌨️ WASD + Boşluk + Shift &nbsp;|&nbsp; 🏊 Göletlerde yüz &nbsp;|&nbsp; ✨ ? kutularına kafa at<br>
+     🔑 Anahtarları bul, kilitli sandıkları aç &nbsp;|&nbsp; 🐻 Kafesteki 10 yavruyu kurtar!</p>
+  <button class="bigbtn" id="btnStart">MACERAYA BAŞLA</button>
+</div>
+
+<div class="screen hidden" id="transScreen">
+  <h1 id="transTitle">Başkonuş Yaylası</h1>
+  <p id="transText"></p>
+  <canvas id="provMap2" width="640" height="360" style="width:min(92vw,420px)"></canvas>
+  <button class="bigbtn" id="btnGo">YOLA ÇIK</button>
+</div>
+
+<div class="screen hidden" id="overScreen">
+  <div style="font-size:64px">😵</div>
+  <h1>OYUN BİTTİ</h1>
+  <p id="overText"></p>
+  <button class="bigbtn" id="btnRetry">TEKRAR DENE</button>
+</div>
+
+<div class="screen hidden" id="winScreen">
+  <div style="font-size:64px">🏆</div>
+  <h1>MARAŞ'IN KAHRAMANI!</h1>
+  <p id="winText"></p>
+  <button class="bigbtn" id="btnAgain">BAŞTAN OYNA</button>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+"use strict";
+/* =====================================================================
+   SÜPER AYI MARAŞ'TA — v2 "Atmosfer Güncellemesi"
+   Yeni: 🔑 anahtar + kilitli hazine sandığı sistemi, 10 yavru ayı,
+   bölüm bazlı atmosfer (bulutlar, sabah sisi, alacakaranlık + yıldızlar,
+   ateşböcekleri, kelebekler), ortam sesleri (kuş, rüzgâr, cırcır),
+   ❤️ kalp toplama, su halkaları
+   ===================================================================== */
+
+// ================================================================
+//  SES MOTORU + ORTAM SESLERİ
+// ================================================================
+let AC = null, musicOn = true;
+function audio(){ if(!AC) AC = new (window.AudioContext||window.webkitAudioContext)(); return AC; }
+function tone(freq, dur, type, vol, slide, delay=0){
+  try{
+    const ac = audio(), t0 = ac.currentTime + delay;
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, t0);
+    if(slide) o.frequency.exponentialRampToValueAtTime(slide, t0+dur);
+    g.gain.setValueAtTime(vol, t0);
+    g.gain.exponentialRampToValueAtTime(0.001, t0+dur);
+    o.connect(g).connect(ac.destination);
+    o.start(t0); o.stop(t0+dur+0.02);
+  }catch(e){}
+}
+function noise(dur, vol, freq=800){
+  try{
+    const ac = audio();
+    const len = ac.sampleRate * dur;
+    const buf = ac.createBuffer(1, len, ac.sampleRate);
+    const d = buf.getChannelData(0);
+    for(let i=0;i<len;i++) d[i] = (Math.random()*2-1) * (1 - i/len);
+    const src = ac.createBufferSource(); src.buffer = buf;
+    const f = ac.createBiquadFilter(); f.type='lowpass'; f.frequency.value = freq;
+    const g = ac.createGain(); g.gain.value = vol;
+    src.connect(f).connect(g).connect(ac.destination);
+    src.start();
+  }catch(e){}
+}
+let stepAlt = false;
+const sfx = {
+  jump  : ()=> tone(300,.18,'square',.12,640),
+  land  : ()=> { noise(.12,.18,500); tone(150,.1,'sine',.1,80); },
+  coin  : ()=> { tone(988,.08,'sine',.15,1480); tone(1480,.14,'sine',.12,0,.07); },
+  key   : ()=> { [784,988,1175].forEach((f,i)=>tone(f,.14,'triangle',.14,0,i*.08)); },
+  chest : ()=> { tone(392,.2,'square',.12,520); [523,659,784,1046].forEach((f,i)=>tone(f,.2,'triangle',.13,0,.2+i*.09)); },
+  locked: ()=> { tone(180,.15,'square',.12,150); tone(150,.2,'square',.1,120,.14); },
+  heart : ()=> { tone(659,.15,'sine',.14,880); tone(880,.2,'sine',.12,0,.12); },
+  hurt  : ()=> { tone(220,.28,'sawtooth',.16,90); noise(.15,.12,300); },
+  stomp : ()=> { noise(.15,.22,350); tone(140,.15,'square',.14,55); },
+  gate  : ()=> { [392,494,587,784].forEach((f,i)=>tone(f,.35,'triangle',.14,0,i*.13)); noise(.5,.08,200); },
+  win   : ()=> { [523,659,784,1046,784,1046,1318].forEach((f,i)=>tone(f,.3,'triangle',.15,0,i*.15)); },
+  step  : ()=> { stepAlt=!stepAlt; tone(stepAlt?110:95,.05,'triangle',.06); },
+  splash: ()=> { noise(.35,.2,900); tone(500,.2,'sine',.08,200); },
+  swim  : ()=> noise(.12,.06,1200),
+  boxHit: ()=> { tone(660,.1,'square',.14,880); tone(1320,.15,'sine',.1,0,.08); noise(.08,.08,2000); },
+  rescue: ()=> { [659,784,988,1318].forEach((f,i)=>tone(f,.22,'triangle',.14,0,i*.1)); },
+  cubHi : ()=> { tone(880,.12,'sine',.1,1100); tone(1100,.12,'sine',.1,900,.12); }
+};
+// ortam sesleri
+function birdChirp(){
+  const b = 1600+Math.random()*800;
+  tone(b,.08,'sine',.04,b*1.4);
+  tone(b*1.2,.06,'sine',.035,b*1.6,.1);
+  if(Math.random()<.5) tone(b*.9,.07,'sine',.03,b*1.3,.22);
+}
+function cricket(){ for(let i=0;i<5;i++) tone(4200+Math.random()*400,.028,'square',.028,0,i*.055); }
+function windGust(){ noise(1.4,.035,500); }
+function owl(){ tone(320,.3,'sine',.05,260); tone(290,.4,'sine',.045,240,.4); }
+
+let ambTimer = null;
+function startAmbient(lvl){
+  stopAmbient();
+  ambTimer = setInterval(()=>{
+    if(state!=='play' || !musicOn) return;
+    const r = Math.random();
+    if(lvl===0){ if(r<.5) birdChirp(); else if(r<.65) windGust(); }
+    else if(lvl===1){ if(r<.6) birdChirp(); else if(r<.85) windGust(); }
+    else { if(r<.55) cricket(); else if(r<.7) owl(); else if(r<.85) windGust(); }
+  }, 2200);
+}
+function stopAmbient(){ if(ambTimer){ clearInterval(ambTimer); ambTimer=null; } }
+
+// müzik
+const MELODY = [
+  [7,1],[9,1],[12,2],[9,1],[7,1],[4,2],[null,1],[4,1],
+  [7,1],[12,1],[16,2],[14,1],[12,1],[9,2],[null,2],
+  [9,1],[12,1],[14,2],[12,1],[9,1],[7,2],[null,1],[4,1],
+  [7,1],[4,1],[0,2],[4,1],[7,1],[9,2],[null,2]
+];
+const BASS = [0,-5,-3,-5];
+const MUSIC_BASE = [330, 294, 247];
+let musicTimer = null;
+function startMusic(baseIdx=0){
+  stopMusic();
+  const base = MUSIC_BASE[baseIdx % MUSIC_BASE.length];
+  let i=0, beat=0;
+  musicTimer = setInterval(()=>{
+    if(!musicOn || state!=='play') return;
+    const [n,len] = MELODY[i % MELODY.length];
+    if(n!==null){
+      tone(base*Math.pow(2,n/12), .21*len*.95, 'triangle', .05);
+      tone(base*Math.pow(2,n/12)*2, .21*len*.6, 'sine', .018);
+    }
+    if(beat%4===0){
+      const b = BASS[(beat/4)%BASS.length];
+      tone(base/2*Math.pow(2,b/12), .74, 'sine', .05);
+    }
+    if(beat%2===0) noise(.03,.025,3000);
+    beat++; i++;
+  }, 210);
+}
+function stopMusic(){ if(musicTimer){ clearInterval(musicTimer); musicTimer=null; } }
+document.getElementById('hudSnd').addEventListener('pointerdown', e=>{
+  e.preventDefault(); e.stopPropagation();
+  musicOn = !musicOn;
+  document.getElementById('hudSnd').textContent = musicOn ? '🔊' : '🔇';
+});
+
+// ================================================================
+//  SAHNE
+// ================================================================
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(60, innerWidth/innerHeight, .1, 500);
+const renderer = new THREE.WebGLRenderer({ antialias:true });
+renderer.setSize(innerWidth, innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.domElement.classList.add('gl');
+document.body.appendChild(renderer.domElement);
+addEventListener('resize', ()=>{
+  camera.aspect = innerWidth/innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+const hemi = new THREE.HemisphereLight(0xdfefff, 0x6a8f4f, .9);
+scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xfff2cc, 1.0);
+sun.position.set(30,60,20);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048,2048);
+sun.shadow.camera.left=-80; sun.shadow.camera.right=80;
+sun.shadow.camera.top=80; sun.shadow.camera.bottom=-80;
+scene.add(sun);
+
+// ================================================================
+//  MALZEMELER
+// ================================================================
+const M = {
+  grass : new THREE.MeshLambertMaterial({ color:0x63b04b }),
+  forest: new THREE.MeshLambertMaterial({ color:0x4f9741 }),
+  duskG : new THREE.MeshLambertMaterial({ color:0x3d7038 }),
+  asphalt:new THREE.MeshLambertMaterial({ color:0x5a5f66 }),
+  sidewalk:new THREE.MeshLambertMaterial({ color:0xbfb9a8 }),
+  path  : new THREE.MeshLambertMaterial({ color:0xd9c08a }),
+  wall  : new THREE.MeshLambertMaterial({ color:0xe8ddb5 }),
+  stone : new THREE.MeshLambertMaterial({ color:0xc9bda4 }),
+  castle: new THREE.MeshLambertMaterial({ color:0xa89878 }),
+  roof  : new THREE.MeshLambertMaterial({ color:0x7a4a2b }),
+  dome  : new THREE.MeshLambertMaterial({ color:0x88b5a0 }),
+  apt   : new THREE.MeshLambertMaterial({ color:0xd8cfc0 }),
+  apt2  : new THREE.MeshLambertMaterial({ color:0xc4b8a4 }),
+  shop  : new THREE.MeshLambertMaterial({ color:0xd9a05c }),
+  awning: new THREE.MeshLambertMaterial({ color:0xc94f4f }),
+  trunk : new THREE.MeshLambertMaterial({ color:0x6e4a26 }),
+  leaf  : new THREE.MeshLambertMaterial({ color:0x3f8f3a }),
+  pine  : new THREE.MeshLambertMaterial({ color:0x2f6e3a }),
+  rock  : new THREE.MeshLambertMaterial({ color:0x9aa0a8 }),
+  water : new THREE.MeshLambertMaterial({ color:0x4fa6d8, transparent:true, opacity:.85 }),
+  coin  : new THREE.MeshStandardMaterial({ color:0xffc93c, metalness:.7, roughness:.25 }),
+  keyM  : new THREE.MeshStandardMaterial({ color:0xffe27a, metalness:.8, roughness:.2, emissive:0x4a3a00 }),
+  crate : new THREE.MeshLambertMaterial({ color:0xb07f42 }),
+  crate2: new THREE.MeshLambertMaterial({ color:0x8f6430 }),
+  chest : new THREE.MeshLambertMaterial({ color:0x8a5424 }),
+  chestB: new THREE.MeshStandardMaterial({ color:0xd8b040, metalness:.6, roughness:.3 }),
+  magic : new THREE.MeshStandardMaterial({ color:0xf2c230, metalness:.5, roughness:.3, emissive:0x553b00 }),
+  cage  : new THREE.MeshLambertMaterial({ color:0x5c4326 }),
+  cloud : new THREE.MeshLambertMaterial({ color:0xffffff, transparent:true, opacity:.85 }),
+  mist  : new THREE.MeshBasicMaterial({ color:0xdfeee8, transparent:true, opacity:.16, depthWrite:false }),
+  furD  : new THREE.MeshLambertMaterial({ color:0x8a5a30 }),
+  furL  : new THREE.MeshLambertMaterial({ color:0xd9b98a }),
+  furCub: new THREE.MeshLambertMaterial({ color:0xb98a52 }),
+  black : new THREE.MeshLambertMaterial({ color:0x1c1008 }),
+  enemy : new THREE.MeshLambertMaterial({ color:0x5a4632 }),
+  spike : new THREE.MeshLambertMaterial({ color:0x2e2318 }),
+  flower1:new THREE.MeshLambertMaterial({ color:0xe84d4d }),
+  flower2:new THREE.MeshLambertMaterial({ color:0xf2d94e }),
+  wing  : new THREE.MeshBasicMaterial({ color:0xf2a5c8, side:THREE.DoubleSide }),
+  gate  : new THREE.MeshStandardMaterial({ color:0xffd24a, metalness:.6, roughness:.3, emissive:0x6b4d00 }),
+  ring  : new THREE.MeshBasicMaterial({ color:0xbfe8ff, transparent:true, opacity:.5, side:THREE.DoubleSide, depthWrite:false })
+};
+
+// ================================================================
+//  DÜNYA KAPLARI
+// ================================================================
+let world = null, WORLD = 70;
+let cylObs=[], boxObs=[], waters=[];
+let coins=[], enemies=[], magicBoxes=[], cages=[], keysArr=[], chests=[];
+let landmarks=[], roadsMM=[];
+let clouds=[], butterflies=[], fireflies=null, mists=[], rings=[];
+let coinTotal=0, cubTotal=0, cubSaved=0, keyCount=0;
+let gate=null, gateOpen=false, gatePos=new THREE.Vector3();
+let SPAWN = new THREE.Vector3(0,0,6);
+
+function add(m){ world.add(m); return m; }
+function addBoxCollider(x,z,w,d,top){
+  boxObs.push({ minX:x-w/2, maxX:x+w/2, minZ:z-d/2, maxZ:z+d/2, top });
+}
+function mkBox(w,h,d,mat,x,y,z,shadow=true){
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w,h,d), mat);
+  m.position.set(x,y,z); m.castShadow=shadow; m.receiveShadow=true;
+  return add(m);
+}
+function groundDisc(mat){
+  const g = new THREE.Mesh(new THREE.CylinderGeometry(WORLD,WORLD,1,48), mat);
+  g.position.y=-.5; g.receiveShadow=true; add(g);
+}
+function road(x,z,w,d,mat=M.asphalt,mm=true){
+  const p = new THREE.Mesh(new THREE.BoxGeometry(w,.1,d), mat);
+  p.position.set(x,.02,z); p.receiveShadow=true; add(p);
+  if(mm) roadsMM.push({x,z,w,d, color: mat===M.asphalt?'#6a6f76':'#d9c08a'});
+}
+function fence(){
+  for(let i=0;i<64;i++){
+    const a = i/64*Math.PI*2;
+    const p = mkBox(.35,1.6,.35,M.trunk,Math.cos(a)*(WORLD-1),.8,Math.sin(a)*(WORLD-1),false);
+    p.rotation.y = a;
+  }
+}
+function flowers(n){
+  for(let i=0;i<n;i++){
+    const a = Math.random()*Math.PI*2, r = 8+Math.random()*(WORLD-12);
+    const f = new THREE.Mesh(new THREE.SphereGeometry(.22,6,5), Math.random()<.5?M.flower1:M.flower2);
+    f.position.set(Math.cos(a)*r,.22,Math.sin(a)*r); add(f);
+  }
+}
+function tree(x,z,s=1,pineStyle=false){
+  const t = new THREE.Mesh(new THREE.CylinderGeometry(.45*s,.6*s,3.4*s,7), M.trunk);
+  t.position.set(x,1.7*s,z); t.castShadow=true; add(t);
+  if(pineStyle){
+    for(let i=0;i<3;i++){
+      const cone = new THREE.Mesh(new THREE.ConeGeometry((2.2-i*.55)*s,2.2*s,8), M.pine);
+      cone.position.set(x,(3.2+i*1.5)*s,z); cone.castShadow=true; add(cone);
+    }
+  } else {
+    const leaf = new THREE.Mesh(new THREE.IcosahedronGeometry(2.4*s,0), M.leaf);
+    leaf.position.set(x,4.6*s,z); leaf.castShadow=true; add(leaf);
+  }
+  cylObs.push({x,z,r:.9*s});
+}
+function rockP(x,z,s){
+  const r = new THREE.Mesh(new THREE.DodecahedronGeometry(s,0), M.rock);
+  r.position.set(x,s*.55,z); r.rotation.set(Math.random(),Math.random(),0);
+  r.castShadow=true; add(r);
+  addBoxCollider(x,z,s*1.5,s*1.5,s*1.05);
+}
+function crate(x,z,level,size=1.7){
+  const y=(level-.5)*size;
+  mkBox(size,size,size,M.crate,x,y,z);
+  mkBox(size*1.02,size*.12,size*1.02,M.crate2,x,y+size*.44,z,false);
+  mkBox(size*1.02,size*.12,size*1.02,M.crate2,x,y-size*.44,z,false);
+  addBoxCollider(x,z,size,size,level*size);
+}
+function pond(x,z,r){
+  const p = new THREE.Mesh(new THREE.CylinderGeometry(r,r,.5,28), M.water);
+  p.position.set(x,-.05,z); add(p);
+  waters.push({x,z,r,surface:.15});
+}
+function sign(text,x,z,y=3.2){
+  const cnv = document.createElement('canvas'); cnv.width=256; cnv.height=64;
+  const c = cnv.getContext('2d');
+  c.fillStyle='rgba(60,38,16,.92)'; c.fillRect(0,0,256,64);
+  c.strokeStyle='#ffd24a'; c.lineWidth=4; c.strokeRect(3,3,250,58);
+  c.fillStyle='#ffe9b0'; c.font='bold 30px sans-serif';
+  c.textAlign='center'; c.textBaseline='middle'; c.fillText(text,128,34);
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map:new THREE.CanvasTexture(cnv) }));
+  sp.scale.set(7,1.75,1); sp.position.set(x,y,z); add(sp);
+}
+function landmark(x,z,label){ landmarks.push({x,z,label}); }
+
+// ---- toplanabilirler ----
+const coinGeo = new THREE.CylinderGeometry(.55,.55,.14,20);
+function addCoin(x,z,y=1.1,locked=false){
+  const c = new THREE.Mesh(coinGeo, M.coin);
+  c.rotation.z = Math.PI/2;
+  c.position.set(x,y,z); c.castShadow=true;
+  c.userData = { taken:false, baseY:y, locked, kind:'coin' };
+  c.visible = !locked;
+  add(c); coins.push(c); coinTotal++;
+  return c;
+}
+// kalp: can verir (kilitli olabilir — sandıktan çıkar)
+function addHeart(x,z,y=1.3,locked=false){
+  const cnv = document.createElement('canvas'); cnv.width=64; cnv.height=64;
+  const c = cnv.getContext('2d');
+  c.font='52px sans-serif'; c.textAlign='center'; c.textBaseline='middle'; c.fillText('❤️',32,36);
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map:new THREE.CanvasTexture(cnv), transparent:true }));
+  sp.scale.set(1.5,1.5,1); sp.position.set(x,y,z);
+  sp.userData = { taken:false, baseY:y, locked, kind:'heart' };
+  sp.visible = !locked;
+  add(sp); coins.push(sp);   // aynı toplama döngüsü; coinTotal'e DAHİL DEĞİL
+  return sp;
+}
+// anahtar
+function addKey(x,z,y=1.4){
+  const g = new THREE.Group();
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(.35,.11,8,16), M.keyM);
+  g.add(ring);
+  const shaft = new THREE.Mesh(new THREE.BoxGeometry(.16,.8,.16), M.keyM);
+  shaft.position.y = -.7; g.add(shaft);
+  const t1 = new THREE.Mesh(new THREE.BoxGeometry(.3,.14,.14), M.keyM);
+  t1.position.set(.16,-1.0,0); g.add(t1);
+  const t2 = t1.clone(); t2.position.y = -.8; g.add(t2);
+  g.position.set(x,y,z);
+  g.userData = { taken:false, baseY:y };
+  add(g); keysArr.push(g);
+}
+// kilitli hazine sandığı: yaklaş + A + 🔑 → 4 altın + 1 kalp
+function addChest(x,z,rotY=0){
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.BoxGeometry(2.2,1.2,1.5), M.chest);
+  body.position.y=.6; body.castShadow=true; g.add(body);
+  const lid = new THREE.Group();
+  const lidM = new THREE.Mesh(new THREE.BoxGeometry(2.2,.6,1.5), M.chest);
+  lidM.position.set(0,.3,-.0); lid.add(lidM);
+  const band = new THREE.Mesh(new THREE.BoxGeometry(2.3,.18,1.56), M.chestB);
+  band.position.set(0,.3,0); lid.add(band);
+  lid.position.set(0,1.2,-.75);   // arka kenardan menteşe
+  lidM.position.z = .75; band.position.z = .75;
+  g.add(lid);
+  const lock = new THREE.Mesh(new THREE.BoxGeometry(.4,.5,.2), M.chestB);
+  lock.position.set(0,1.05,.82); g.add(lock);
+  g.position.set(x,0,z); g.rotation.y = rotY; add(g);
+  addBoxCollider(x,z,2.2,1.5,1.5);
+  const loot = [
+    addCoin(x-1.8,z+1.6,1.4,true), addCoin(x+1.8,z+1.6,1.4,true),
+    addCoin(x-1.8,z-1.6,1.4,true), addCoin(x+1.8,z-1.6,1.4,true),
+    addHeart(x,z+2.2,1.6,true)
+  ];
+  chests.push({ mesh:g, lid, lock, x, z, opened:false, openT:0, loot });
+}
+// sihirli kutu
+function magicBox(x,z,y=3.0){
+  const g = new THREE.Group();
+  const b = new THREE.Mesh(new THREE.BoxGeometry(1.5,1.5,1.5), M.magic);
+  b.castShadow=true; g.add(b);
+  const cnv = document.createElement('canvas'); cnv.width=64; cnv.height=64;
+  const c = cnv.getContext('2d');
+  c.fillStyle='#7a5200'; c.font='bold 48px sans-serif';
+  c.textAlign='center'; c.textBaseline='middle'; c.fillText('?',32,36);
+  const qm = new THREE.SpriteMaterial({ map:new THREE.CanvasTexture(cnv), transparent:true });
+  [[0,0,.78],[0,0,-.78],[.78,0,0],[-.78,0,0]].forEach(p=>{
+    const s = new THREE.Sprite(qm); s.position.set(...p); g.add(s);
+  });
+  g.position.set(x,y,z); add(g);
+  const lockedCoins = [
+    addCoin(x-1.6,z,y+1.4,true), addCoin(x,z-1.6,y+1.6,true), addCoin(x+1.6,z,y+1.4,true)
+  ];
+  magicBoxes.push({ mesh:g, x, z, y, size:1.5, used:false, lockedCoins, bounce:0 });
+}
+// yavru + kafes
+function buildCub(scale=.55, mat=M.furCub){
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.BoxGeometry(1.1,1.15,.8), mat); body.position.y=1; body.castShadow=true; g.add(body);
+  const head = new THREE.Mesh(new THREE.BoxGeometry(.95,.85,.85), mat); head.position.y=2.05; g.add(head);
+  const sn = new THREE.Mesh(new THREE.BoxGeometry(.45,.35,.3), M.furL); sn.position.set(0,1.92,.5); g.add(sn);
+  const no = new THREE.Mesh(new THREE.BoxGeometry(.18,.14,.1), M.black); no.position.set(0,1.98,.66); g.add(no);
+  const e1 = new THREE.Mesh(new THREE.BoxGeometry(.1,.14,.06), M.black); e1.position.set(-.24,2.16,.44); g.add(e1);
+  const e2 = e1.clone(); e2.position.x=.24; g.add(e2);
+  const k1 = new THREE.Mesh(new THREE.BoxGeometry(.28,.28,.18), mat); k1.position.set(-.38,2.55,0); g.add(k1);
+  const k2 = k1.clone(); k2.position.x=.38; g.add(k2);
+  g.scale.setScalar(scale);
+  return g;
+}
+function cage(x,z){
+  const g = new THREE.Group();
+  const base = new THREE.Mesh(new THREE.BoxGeometry(2.6,.25,2.6), M.cage); base.position.y=.12; g.add(base);
+  const top  = new THREE.Mesh(new THREE.BoxGeometry(2.6,.25,2.6), M.cage); top.position.y=2.6; g.add(top);
+  for(let i=0;i<4;i++) for(let j=0;j<3;j++){
+    const bx = -1.15 + j*1.15;
+    const bar = new THREE.Mesh(new THREE.BoxGeometry(.14,2.4,.14), M.cage);
+    if(i===0) bar.position.set(bx,1.35,-1.2);
+    if(i===1) bar.position.set(bx,1.35,1.2);
+    if(i===2) bar.position.set(-1.2,1.35,bx);
+    if(i===3) bar.position.set(1.2,1.35,bx);
+    g.add(bar);
+  }
+  const cub = buildCub(); cub.position.y=.2; g.add(cub);
+  g.position.set(x,0,z); add(g);
+  addBoxCollider(x,z,2.6,2.6,2.7);
+  cages.push({ mesh:g, cub, x, z, freed:false, freeT:0 });
+}
+function addEnemy(x1,z1,x2,z2,speed=2){
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.SphereGeometry(.9,10,8), M.enemy);
+  body.position.y=.9; body.castShadow=true; g.add(body);
+  for(let i=0;i<10;i++){
+    const s = new THREE.Mesh(new THREE.ConeGeometry(.16,.6,5), M.spike);
+    const a = i/10*Math.PI*2;
+    s.position.set(Math.cos(a)*.8,1.1+Math.sin(i)*.2,Math.sin(a)*.8);
+    s.lookAt(new THREE.Vector3(Math.cos(a)*3,2.4,Math.sin(a)*3));
+    g.add(s);
+  }
+  const nose = new THREE.Mesh(new THREE.SphereGeometry(.16,6,5), M.black);
+  nose.position.set(0,.8,1.0); g.add(nose);
+  g.position.set(x1,0,z1); add(g);
+  enemies.push({ mesh:g, a:new THREE.Vector3(x1,0,z1), b:new THREE.Vector3(x2,0,z2),
+                 t:Math.random(), dir:1, speed, dead:false });
+}
+function buildGate(x,z,rotY=0){
+  gate = new THREE.Group();
+  const g1 = new THREE.Mesh(new THREE.BoxGeometry(1,7,1), M.gate); g1.position.set(-3,3.5,0);
+  const g2 = g1.clone(); g2.position.x=3;
+  const g3 = new THREE.Mesh(new THREE.BoxGeometry(8,1.2,1), M.gate); g3.position.set(0,7,0);
+  gate.add(g1,g2,g3);
+  gate.position.set(x,0,z); gate.rotation.y=rotY; add(gate);
+  gatePos.set(x,0,z); gateOpen=false;
+}
+
+// ================================================================
+//  ATMOSFER SİSTEMLERİ
+// ================================================================
+function addClouds(n){
+  for(let i=0;i<n;i++){
+    const g = new THREE.Group();
+    for(let j=0;j<3;j++){
+      const s = new THREE.Mesh(new THREE.SphereGeometry(2.4+Math.random()*1.6,8,6), M.cloud);
+      s.position.set(j*3-3+Math.random(), Math.random()*.8, Math.random()*2-1);
+      s.scale.y = .55; g.add(s);
+    }
+    g.position.set((Math.random()-.5)*WORLD*1.8, 26+Math.random()*10, (Math.random()-.5)*WORLD*1.8);
+    add(g);
+    clouds.push({ mesh:g, speed:.6+Math.random()*.8 });
+  }
+}
+function addButterflies(n){
+  for(let i=0;i<n;i++){
+    const g = new THREE.Group();
+    const wg = new THREE.PlaneGeometry(.4,.5);
+    const w1 = new THREE.Mesh(wg, M.wing); w1.position.x=-.2; g.add(w1);
+    const w2 = new THREE.Mesh(wg, M.wing); w2.position.x=.2; g.add(w2);
+    const a = Math.random()*Math.PI*2, r = 8+Math.random()*(WORLD-16);
+    g.position.set(Math.cos(a)*r, 1.5+Math.random()*2, Math.sin(a)*r);
+    add(g);
+    butterflies.push({ mesh:g, w1, w2, t:Math.random()*10,
+      cx:g.position.x, cz:g.position.z, ry:Math.random()*6 });
+  }
+}
+function addFireflies(n){
+  const geo = new THREE.BufferGeometry();
+  const pos = new Float32Array(n*3);
+  const base = [];
+  for(let i=0;i<n;i++){
+    const a = Math.random()*Math.PI*2, r = 6+Math.random()*(WORLD-14);
+    const x = Math.cos(a)*r, y = 1+Math.random()*3, z = Math.sin(a)*r;
+    pos[i*3]=x; pos[i*3+1]=y; pos[i*3+2]=z;
+    base.push({x,y,z,ph:Math.random()*6});
+  }
+  geo.setAttribute('position', new THREE.BufferAttribute(pos,3));
+  const mat = new THREE.PointsMaterial({ color:0xd8ffa0, size:.45, transparent:true,
+    opacity:.9, blending:THREE.AdditiveBlending, depthWrite:false });
+  const pts = new THREE.Points(geo, mat);
+  add(pts);
+  fireflies = { pts, base, n };
+}
+function addStars(n){
+  const geo = new THREE.BufferGeometry();
+  const pos = new Float32Array(n*3);
+  for(let i=0;i<n;i++){
+    const a = Math.random()*Math.PI*2, e = .25+Math.random()*1.2, r = 220;
+    pos[i*3]   = Math.cos(a)*Math.cos(e)*r;
+    pos[i*3+1] = Math.sin(e)*r;
+    pos[i*3+2] = Math.sin(a)*Math.cos(e)*r;
+  }
+  geo.setAttribute('position', new THREE.BufferAttribute(pos,3));
+  const pts = new THREE.Points(geo, new THREE.PointsMaterial({ color:0xffffff, size:1.4,
+    transparent:true, opacity:.85, depthWrite:false }));
+  add(pts);
+}
+function addMist(n){
+  for(let i=0;i<n;i++){
+    const p = new THREE.Mesh(new THREE.PlaneGeometry(18+Math.random()*14, 5), M.mist);
+    const a = Math.random()*Math.PI*2, r = 10+Math.random()*(WORLD-18);
+    p.position.set(Math.cos(a)*r, 1.6+Math.random()*1.5, Math.sin(a)*r);
+    p.rotation.y = Math.random()*Math.PI;
+    add(p);
+    mists.push({ mesh:p, speed:.3+Math.random()*.4 });
+  }
+}
+// atmosfer ön ayarları (bölüm başına)
+function applyAtmosphere(lvl){
+  clouds=[]; butterflies=[]; fireflies=null; mists=[]; rings=[];
+  if(lvl===0){ // Şehir: sıcak öğleden sonra
+    scene.background = new THREE.Color(0x8fcdf0);
+    scene.fog = new THREE.Fog(0x8fcdf0, 70, 170);
+    hemi.color.set(0xdfefff); hemi.groundColor.set(0x6a8f4f); hemi.intensity=.9;
+    sun.color.set(0xffe8b8); sun.intensity=1.05; sun.position.set(35,55,25);
+    addClouds(8); addButterflies(8);
+  } else if(lvl===1){ // Başkonuş: sisli serin sabah
+    scene.background = new THREE.Color(0xb9d8cc);
+    scene.fog = new THREE.Fog(0xb9d8cc, 34, 105);
+    hemi.color.set(0xd0e8e0); hemi.groundColor.set(0x4a7a45); hemi.intensity=.85;
+    sun.color.set(0xeef4e0); sun.intensity=.8; sun.position.set(-30,45,20);
+    addClouds(5); addButterflies(12); addMist(10);
+  } else { // Tekir: alacakaranlık + yıldızlar + ateşböcekleri
+    scene.background = new THREE.Color(0x2c3a5e);
+    scene.fog = new THREE.Fog(0x2c3a5e, 40, 120);
+    hemi.color.set(0x8090c0); hemi.groundColor.set(0x24402a); hemi.intensity=.65;
+    sun.color.set(0xffb070); sun.intensity=.55; sun.position.set(-40,18,30);
+    addStars(260); addFireflies(30); addMist(6);
+  }
+}
+
+// ================================================================
+//  BÖLÜMLER
+// ================================================================
+function buildCity(){
+  WORLD = 70;
+  groundDisc(M.grass); fence(); flowers(30);
+
+  road(0,0,116,9);
+  road(0,6.2,116,3,M.sidewalk); road(0,-6.2,116,3,M.sidewalk);
+  sign('Trabzon Caddesi',0,-8.5,3.4);
+  landmark(0,0,'Trabzon Cd.');
+  for(let i=-4;i<=4;i++){
+    if(i===0) continue;
+    const x=i*12;
+    [-11,11].forEach(z=>{
+      mkBox(8,4.4,6,M.shop,x,2.2,z);
+      mkBox(8.4,.3,2,M.awning,x,3.6,z+(z>0?-3.3:3.3),false);
+      addBoxCollider(x,z,8,6,4.4);
+    });
+  }
+
+  const UC={x:-38,z:-26};
+  mkBox(14,6,12,M.stone,UC.x,3,UC.z);
+  addBoxCollider(UC.x,UC.z,14,12,6);
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(5.4,18,12,0,Math.PI*2,0,Math.PI/2), M.dome);
+  dome.position.set(UC.x,6,UC.z); dome.castShadow=true; add(dome);
+  const mina = new THREE.Mesh(new THREE.CylinderGeometry(.9,.9,14,10), M.stone);
+  mina.position.set(UC.x+9.5,7,UC.z+4); mina.castShadow=true; add(mina);
+  const mt = new THREE.Mesh(new THREE.ConeGeometry(1.2,3,10), M.dome);
+  mt.position.set(UC.x+9.5,15.5,UC.z+4); add(mt);
+  cylObs.push({x:UC.x+9.5,z:UC.z+4,r:1.3});
+  road(UC.x,UC.z+11,14,6,M.path);
+  sign('Ulu Cami',UC.x,UC.z+9,4);
+  landmark(UC.x,UC.z,'Ulu Cami');
+  addCoin(UC.x-6,UC.z+10); addCoin(UC.x,UC.z+12); addCoin(UC.x+6,UC.z+10);
+  addCoin(UC.x,UC.z,7.2);
+  crate(UC.x-9,UC.z+8,1); crate(UC.x-9,UC.z+5,1); crate(UC.x-9,UC.z+5,2);
+  crate(UC.x-9,UC.z+2,1); crate(UC.x-9,UC.z+2,2); crate(UC.x-9,UC.z+2,3);
+
+  const KC={x:34,z:-24};
+  for(let i=0;i<5;i++){
+    const zz=KC.z+i*6-12;
+    mkBox(3,4.5,6,M.stone,KC.x-6,2.25,zz); addBoxCollider(KC.x-6,zz,3,6,4.5);
+    mkBox(3,4.5,6,M.stone,KC.x+6,2.25,zz); addBoxCollider(KC.x+6,zz,3,6,4.5);
+    mkBox(15,.8,6,M.roof,KC.x,5.1,zz,true);
+  }
+  road(KC.x,KC.z-2,8,34,M.path,true);
+  sign('Kapalı Çarşı',KC.x,KC.z+16,4.2);
+  landmark(KC.x,KC.z,'Kapalı Çarşı');
+  addCoin(KC.x,KC.z-12); addCoin(KC.x,KC.z-6); addCoin(KC.x,KC.z); addCoin(KC.x,KC.z+6);
+  magicBox(KC.x,KC.z+12,3.2);
+  addKey(KC.x,KC.z-16,1.4);                 // 🔑 çarşının dibinde
+
+  const KA={x:2,z:38};
+  const hill = new THREE.Mesh(new THREE.CylinderGeometry(9,13,6,20), M.castle);
+  hill.position.set(KA.x,3,KA.z); hill.castShadow=true; hill.receiveShadow=true; add(hill);
+  addBoxCollider(KA.x,KA.z,15,15,6);
+  for(let i=0;i<14;i++){
+    const a=i/14*Math.PI*2;
+    mkBox(1.6,1.6,1.6,M.castle,KA.x+Math.cos(a)*8,6.8,KA.z+Math.sin(a)*8,false);
+  }
+  crate(KA.x,KA.z-14,1); crate(KA.x,KA.z-12,1); crate(KA.x,KA.z-12,2);
+  crate(KA.x,KA.z-10,1); crate(KA.x,KA.z-10,2); crate(KA.x,KA.z-10,3);
+  crate(KA.x,KA.z-8,2); crate(KA.x,KA.z-8,3);
+  sign('Maraş Kalesi',KA.x,KA.z-16,4.5);
+  landmark(KA.x,KA.z,'Kale');
+  addCoin(KA.x-4,KA.z,7.3); addCoin(KA.x+4,KA.z,7.3); addCoin(KA.x,KA.z+4,7.3);
+  magicBox(KA.x,KA.z,9.2);
+  addChest(KA.x, KA.z-2, 0);                // 📦 kale tepesinde kilitli hazine!
+  // NOT: kale sandığının kolayderi tepe seviyesine taşınmalı
+  const kaChest = chests[chests.length-1];
+  kaChest.mesh.position.y = 6;
+  kaChest.loot.forEach(l=>{ l.userData.baseY += 6; l.position.y += 6; });
+
+  const BN={x:-40,z:26};
+  [[0,0],[10,2],[0,12],[10,14]].forEach((p,i)=>{
+    const h=9+(i%2)*3;
+    mkBox(7,h,7,i%2?M.apt:M.apt2,BN.x+p[0],h/2,BN.z+p[1]);
+    addBoxCollider(BN.x+p[0],BN.z+p[1],7,7,h);
+  });
+  road(BN.x+5,BN.z+7,4,22,M.path);
+  sign('Binevler',BN.x+5,BN.z-6,4);
+  landmark(BN.x+5,BN.z+7,'Binevler');
+  addCoin(BN.x+5,BN.z); addCoin(BN.x+5,BN.z+7); addCoin(BN.x+5,BN.z+14);
+  crate(BN.x-5,BN.z,1); crate(BN.x-5,BN.z,2);
+  addKey(BN.x-5,BN.z,4.2);                  // 🔑 sandık kulesinin üstünde
+
+  const YB={x:42,z:22};
+  [[0,0],[8,-3],[4,8]].forEach(p=>{
+    mkBox(6,3.6,5,M.wall,YB.x+p[0],1.8,YB.z+p[1]);
+    const r = new THREE.Mesh(new THREE.ConeGeometry(4.4,2.4,4), M.roof);
+    r.position.set(YB.x+p[0],4.8,YB.z+p[1]); r.rotation.y=Math.PI/4; add(r);
+    addBoxCollider(YB.x+p[0],YB.z+p[1],6,5,3.6);
+  });
+  sign('Yatılı Bölge',YB.x+4,YB.z-7,3.8);
+  landmark(YB.x+4,YB.z,'Yatılı Bölge');
+  addCoin(YB.x,YB.z+4); addCoin(YB.x+8,YB.z+2);
+  addChest(YB.x+4, YB.z+13, .5);            // 📦 mahalle arkasında sandık
+
+  [[-18,14,1],[20,16,1],[-56,0,1.1],[56,-8,1],[-14,-40,1],[16,44,.9],[52,40,1],[-52,-44,1]]
+    .forEach(t=>tree(t[0],t[1],t[2]));
+
+  [[-48,0],[-36,0],[-24,0],[-12,0],[12,0],[24,0],[36,0],[48,0]].forEach(p=>addCoin(p[0],p[1]));
+  addCoin(-24,-14); addCoin(24,14);
+  magicBox(-12,14,3.0);
+  addHeart(-52, -20, 1.3);                  // serbest kalp
+
+  // Şehirde de 2 yavru bekliyor!
+  cage(-52, 36); cage(54, -30);
+
+  addEnemy(-30,8,-10,8,2.2);
+  addEnemy(12,-14,30,-14,2.0);
+  addEnemy(-20,34,-2,34,2.2);
+  addEnemy(30,30,30,12,1.8);
+  addEnemy(44,-16,56,-16,2.0);
+
+  buildGate(2,58,0);
+  sign('Başkonuş →',2,54,4.5);
+  SPAWN.set(-52,0,0);
+}
+
+function buildBaskonus(){
+  WORLD = 66;
+  groundDisc(M.forest); fence(); flowers(60);
+
+  road(0,0,5,90,M.path); road(-16,-14,40,5,M.path); road(18,18,44,5,M.path);
+  sign('Başkonuş Yaylası',0,-8,4.2);
+  landmark(0,-4,'Giriş');
+
+  const pines=[[-10,-24],[8,-30],[-22,-6],[14,-8],[-30,-24],[26,-20],[-8,12],[10,10],
+    [-26,16],[30,8],[-14,30],[6,36],[-34,34],[24,34],[38,-6],[-42,-14],[40,26],[-38,10],
+    [-20,44],[16,48],[34,44],[-46,28],[44,10],[-6,-44],[12,-46],[-28,-40],[30,-38]];
+  pines.forEach(p=>tree(p[0],p[1],.9+Math.random()*.5,true));
+
+  const PK={x:-24,z:24};
+  [[0,0],[6,3],[3,-5]].forEach(p=>{
+    mkBox(3,1.1,2,M.crate,PK.x+p[0],.55,PK.z+p[1]);
+    addBoxCollider(PK.x+p[0],PK.z+p[1],3,2,1.1);
+  });
+  sign('Piknik Alanı',PK.x+3,PK.z-8,3.6);
+  landmark(PK.x,PK.z,'Piknik');
+  addCoin(PK.x,PK.z,2.2); addCoin(PK.x+6,PK.z+3,2.2);
+  addChest(PK.x+9, PK.z-3, 1.1);            // 📦 piknik sandığı
+
+  pond(26,-28,9);
+  sign('Yayla Göleti 🏊',26,-16,3.8);
+  landmark(26,-28,'Gölet');
+  addCoin(26,-28,.8); addCoin(22,-32,.8); addCoin(31,-25,.8);
+  addCoin(26,-36,1.1);
+  addKey(30,-30,.9);                        // 🔑 gölette YÜZEREK alınır!
+
+  rockP(-38,-4,1.4); rockP(-40,-8,2.0); rockP(-36,-12,2.6);
+  addCoin(-36,-12,4.2);
+  addKey(-40,-8,3.4);                       // 🔑 kayalığın üstünde
+  landmark(-38,-8,'Kayalık');
+
+  magicBox(0,14,3.0); magicBox(-16,-14,3.2); magicBox(36,18,3.0);
+
+  // 4 kafes
+  cage(-30,38); cage(34,-6); cage(10,44); cage(-46,-30);
+  sign('Yavruları kurtar!',10,40,4);
+
+  [[0,-20],[0,-32],[0,20],[0,32],[-8,-14],[-24,-14],[-32,-14],[10,18],[26,18],[34,18],
+   [-4,42],[18,-40],[-18,-34]].forEach(p=>addCoin(p[0],p[1]));
+
+  crate(14,28,1); crate(14,28,2); addCoin(14,28,4.6);
+  crate(-8,-40,1);
+  addChest(44,-18,-.4);                     // 📦 orman kenarı sandığı
+  addHeart(-44, 16, 1.3);
+
+  addEnemy(-6,6,8,6,2.2);
+  addEnemy(-28,-18,-12,-18,2.4);
+  addEnemy(20,24,34,24,2.2);
+  addEnemy(-24,34,-10,34,2.6);
+  addEnemy(4,-36,16,-36,2.0);
+  addEnemy(-40,-24,-28,-24,2.2);
+
+  buildGate(0,-56,0);
+  sign('Tekir →',0,-52,4.5);
+  SPAWN.set(0,0,50);
+}
+
+function buildTekir(){
+  WORLD = 66;
+  groundDisc(M.duskG); fence(); flowers(40);
+
+  road(0,0,5,90,M.path); road(0,-20,60,5,M.path);
+  sign('Tekir Doğa Parkı',0,46,4.2);
+  landmark(0,40,'Giriş');
+
+  pond(-24,8,8); pond(20,22,7); pond(28,-34,6);
+  sign('Alabalık Göletleri',-24,18,3.8);
+  landmark(-24,8,'Gölet 1'); landmark(20,22,'Gölet 2'); landmark(28,-34,'Gölet 3');
+  addCoin(-24,8,.8); addCoin(-28,4,.8); addCoin(-20,12,.8);
+  addCoin(20,22,.8); addCoin(24,18,.8);
+  addCoin(28,-34,.8); addCoin(25,-37,.8);
+  addKey(20,22,.9);                          // 🔑 gölet 2'de yüzerek
+  addKey(-27,10,.9);                         // 🔑 gölet 1'de yüzerek
+
+  const pines=[[-8,-10],[10,-6],[-14,26],[12,32],[-34,-8],[36,6],[-40,22],[40,-14],
+    [-6,-34],[14,-40],[-30,-30],[34,34],[-44,-24],[44,24],[-18,-44],[22,44],[-46,8],[8,14]];
+  pines.forEach(p=>tree(p[0],p[1],1+Math.random()*.5,true));
+
+  rockP(-8,-24,1.6); rockP(-12,-28,2.2); rockP(-16,-32,2.8); rockP(-20,-36,3.4);
+  addCoin(-20,-36,5.2); addCoin(-12,-28,3.6);
+  addKey(-16,-32,4.4);                       // 🔑 kanyon kayasında
+  landmark(-14,-30,'Kayalıklar');
+  sign('Kanyon Parkuru',-8,-20,3.8);
+
+  magicBox(0,12,3.0); magicBox(-32,30,3.0); magicBox(36,-6,3.2); magicBox(10,-20,3.4);
+
+  // 4 kafes
+  cage(-38,-34); cage(40,34); cage(-42,34); cage(44,-26);
+
+  [[0,-8],[0,-16],[0,8],[0,24],[0,34],[-14,-20],[-26,-20],[14,-20],[26,-20],
+   [34,14],[-34,14],[8,40],[-8,40]].forEach(p=>addCoin(p[0],p[1]));
+
+  crate(16,8,1); crate(16,8,2); addCoin(16,8,4.6);
+  crate(-28,-12,1);
+  addChest(0,-32,0);                         // 📦 yol sonu
+  addChest(-34,20,.8);                       // 📦 orman içi
+  addChest(38,18,-.6);                       // 📦 gölet yanı
+  addHeart(12, 44, 1.3);
+
+  addEnemy(-10,2,6,2,2.4);
+  addEnemy(-20,-20,-6,-20,2.6);
+  addEnemy(8,-26,24,-26,2.4);
+  addEnemy(-30,24,-16,24,2.6);
+  addEnemy(28,28,40,28,2.2);
+  addEnemy(-40,-6,-28,-6,2.0);
+  addEnemy(4,36,16,36,2.4);
+
+  buildGate(0,-56,0);
+  sign('Final Kapısı ✨',0,-50,4.6);
+  SPAWN.set(0,0,50);
+}
+
+const LEVELS = [
+  { name:'Şehir Merkezi', build:buildCity,
+    intro:'Sıcak bir Maraş öğleden sonrası… Trabzon Caddesi, Ulu Cami, Kapalı Çarşı, Kale, Binevler ve Yatılı Bölge seni bekliyor. Anahtarları bul, 2 kilitli sandığı aç, 2 yavruyu kurtar!' },
+  { name:'Başkonuş Yaylası', build:buildBaskonus,
+    intro:'Sisli bir yayla sabahı… Sedir ormanında kelebekler uçuşuyor. Gölette yüzerek anahtarı al, 2 sandığı aç ve 4 yavru ayıyı kurtar!' },
+  { name:'Tekir Doğa Parkı', build:buildTekir,
+    intro:'Alacakaranlık çöktü; yıldızlar ve ateşböcekleri yol gösteriyor. 3 gölette yüz, kanyona tırman, 3 sandığı aç, son 4 yavruyu kurtar ve final kapısına ulaş!' }
+];
+let levelIdx = 0;
+
+function loadLevel(i){
+  if(world) scene.remove(world);
+  world = new THREE.Group(); scene.add(world);
+  cylObs=[]; boxObs=[]; waters=[]; coins=[]; enemies=[]; magicBoxes=[]; cages=[];
+  keysArr=[]; chests=[]; landmarks=[]; roadsMM=[];
+  coinTotal=0; cubTotal=0; cubSaved=0; keyCount=0; gate=null; gateOpen=false;
+  applyAtmosphere(i);
+  LEVELS[i].build();
+  cubTotal = cages.length;
+  respawn();
+  updateHUD();
+  document.getElementById('hudLevel').textContent = LEVELS[i].name;
+}
+
+// ================================================================
+//  OYUNCU
+// ================================================================
+function buildBear(){
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.BoxGeometry(1.1,1.15,.8), M.furD);
+  body.position.y=1; body.castShadow=true; g.add(body);
+  const belly = new THREE.Mesh(new THREE.BoxGeometry(.7,.75,.15), M.furL);
+  belly.position.set(0,1,.42); g.add(belly);
+  const head = new THREE.Mesh(new THREE.BoxGeometry(.95,.85,.85), M.furD);
+  head.position.set(0,2.05,0); head.castShadow=true; g.add(head);
+  const snout = new THREE.Mesh(new THREE.BoxGeometry(.45,.35,.3), M.furL);
+  snout.position.set(0,1.92,.5); g.add(snout);
+  const nose = new THREE.Mesh(new THREE.BoxGeometry(.18,.14,.1), M.black);
+  nose.position.set(0,1.98,.66); g.add(nose);
+  const eyeL = new THREE.Mesh(new THREE.BoxGeometry(.1,.14,.06), M.black);
+  eyeL.position.set(-.24,2.16,.44); g.add(eyeL);
+  const eyeR = eyeL.clone(); eyeR.position.x=.24; g.add(eyeR);
+  const earL = new THREE.Mesh(new THREE.BoxGeometry(.28,.28,.18), M.furD);
+  earL.position.set(-.38,2.55,0); g.add(earL);
+  const earR = earL.clone(); earR.position.x=.38; g.add(earR);
+  const inL = new THREE.Mesh(new THREE.BoxGeometry(.14,.14,.06), M.furL);
+  inL.position.set(-.38,2.55,.1); g.add(inL);
+  const inR = inL.clone(); inR.position.x=.38; g.add(inR);
+  const legGeo = new THREE.BoxGeometry(.34,.6,.4);
+  const legL = new THREE.Mesh(legGeo,M.furD); legL.position.set(-.3,.3,0); legL.castShadow=true; g.add(legL);
+  const legR = legL.clone(); legR.position.x=.3; g.add(legR);
+  const armGeo = new THREE.BoxGeometry(.26,.65,.3);
+  const armL = new THREE.Mesh(armGeo,M.furD); armL.position.set(-.68,1.15,0); armL.castShadow=true; g.add(armL);
+  const armR = armL.clone(); armR.position.x=.68; g.add(armR);
+  g.userData = { legL, legR, armL, armR };
+  scene.add(g);
+  return g;
+}
+const bear = buildBear();
+const PR = .55, PH = 2.6, MAXLIFE = 9;
+
+let state='menu';
+let lives=6, coinCount=0;
+let vel = new THREE.Vector3();
+let onGround=true, wasGround=true, invuln=0;
+let inWaterNow=false, swimT=0, rippleT=0;
+let camYaw=Math.PI, camPitch=.32;
+let animT=0, stepT=0;
+
+function respawn(){
+  bear.position.copy(SPAWN);
+  vel.set(0,0,0);
+  camYaw = Math.atan2(SPAWN.x, SPAWN.z) + Math.PI;
+}
+function resetRun(){ lives=6; coinCount=0; levelIdx=0; }
+
+// ================================================================
+//  GİRİŞ
+// ================================================================
+const keys = {};
+addEventListener('keydown', e=>{ keys[e.code]=true; if(e.code==='Space') e.preventDefault(); });
+addEventListener('keyup',   e=>{ keys[e.code]=false; });
+const joy = { active:false, id:null, x:0, y:0 };
+const joyBase = document.getElementById('joyBase');
+const joyKnob = document.getElementById('joyKnob');
+let joyCenter = {x:0,y:0};
+function joyReset(){
+  joy.active=false; joy.id=null; joy.x=0; joy.y=0;
+  joyKnob.style.transform='translate(-50%,-50%)';
+}
+joyBase.addEventListener('pointerdown', e=>{
+  e.preventDefault();
+  const r = joyBase.getBoundingClientRect();
+  joyCenter = { x:r.left+r.width/2, y:r.top+r.height/2 };
+  joy.active=true; joy.id=e.pointerId; joyMove(e);
+});
+function joyMove(e){
+  const dx=e.clientX-joyCenter.x, dy=e.clientY-joyCenter.y;
+  const max=48, len=Math.hypot(dx,dy)||1, cl=Math.min(len,max);
+  joy.x=(dx/len)*(cl/max); joy.y=(dy/len)*(cl/max);
+  joyKnob.style.transform=`translate(calc(-50% + ${joy.x*max}px), calc(-50% + ${joy.y*max}px))`;
+}
+const look = { active:false, id:null, px:0, py:0 };
+addEventListener('pointermove', e=>{
+  if(joy.active && e.pointerId===joy.id){ e.preventDefault(); joyMove(e); }
+  if(look.active && e.pointerId===look.id){
+    camYaw   -= (e.clientX-look.px)*.0045;
+    camPitch += (e.clientY-look.py)*.003;
+    camPitch = Math.max(.08, Math.min(.9, camPitch));
+    look.px=e.clientX; look.py=e.clientY;
+  }
+});
+addEventListener('pointerup', e=>{
+  if(e.pointerId===joy.id) joyReset();
+  if(e.pointerId===look.id) look.active=false;
+});
+addEventListener('pointercancel', e=>{
+  if(e.pointerId===joy.id) joyReset();
+  if(e.pointerId===look.id) look.active=false;
+});
+renderer.domElement.addEventListener('pointerdown', e=>{
+  if(e.clientX > innerWidth*.4 && state==='play'){
+    look.active=true; look.id=e.pointerId; look.px=e.clientX; look.py=e.clientY;
+  }
+});
+const btn = { jump:false, run:false };
+function bindBtn(id, prop){
+  const el = document.getElementById(id);
+  el.addEventListener('pointerdown', e=>{ e.preventDefault(); e.stopPropagation(); btn[prop]=true; });
+  ['pointerup','pointercancel','pointerleave'].forEach(ev=>
+    el.addEventListener(ev, e=>{ e.preventDefault(); btn[prop]=false; }));
+}
+bindBtn('btnA','jump'); bindBtn('btnB','run');
+
+// ================================================================
+//  HUD / EKRANLAR
+// ================================================================
+function updateHUD(){
+  document.getElementById('hudCoin').textContent = '🪙 ' + coinCount + ' / ' + coinTotal;
+  document.getElementById('hudLife').textContent = '❤️ ' + lives;
+  document.getElementById('hudCub').textContent  = '🐻 ' + cubSaved + ' / ' + cubTotal;
+  document.getElementById('hudKey').textContent  = '🔑 ' + keyCount;
+}
+const msgEl = document.getElementById('msg');
+let msgTimer = null;
+function toast(t, ms=1900){
+  msgEl.textContent = t; msgEl.style.opacity = 1;
+  clearTimeout(msgTimer);
+  msgTimer = setTimeout(()=>msgEl.style.opacity=0, ms);
+}
+function show(id){ document.getElementById(id).classList.remove('hidden'); }
+function hide(id){ document.getElementById(id).classList.add('hidden'); }
+function gameUI(on){
+  ['hud','joyBase','btnA','btnB','minimap'].forEach(id=>
+    document.getElementById(id).classList.toggle('hidden', !on));
+}
+function hurt(){
+  if(invuln > 0) return;
+  lives--; updateHUD(); sfx.hurt();
+  invuln = 1.6; vel.y = 5;
+  if(lives <= 0){
+    state='over'; stopMusic(); stopAmbient();
+    document.getElementById('overText').textContent =
+      LEVELS[levelIdx].name + " bölümünde " + coinCount + " altın toplamıştın. Maraş kahramanını bekliyor — tekrar dene!";
+    gameUI(false); show('overScreen');
+  }
+}
+function objectivesDone(){ return coinCount >= coinTotal && cubSaved >= cubTotal; }
+
+// ================================================================
+//  ÇARPIŞMA
+// ================================================================
+function findFloor(px,py,pz){
+  let floor = 0;
+  for(const b of boxObs){
+    if(px > b.minX-PR*.4 && px < b.maxX+PR*.4 && pz > b.minZ-PR*.4 && pz < b.maxZ+PR*.4){
+      if(py >= b.top-.35 && b.top > floor) floor = b.top;
+    }
+  }
+  return floor;
+}
+function pushOutBoxes(){
+  for(const b of boxObs){
+    const px=bear.position.x, pz=bear.position.z, py=bear.position.y;
+    if(py >= b.top-.3) continue;
+    const inX = px > b.minX-PR && px < b.maxX+PR;
+    const inZ = pz > b.minZ-PR && pz < b.maxZ+PR;
+    if(inX && inZ){
+      const dxMin=px-(b.minX-PR), dxMax=(b.maxX+PR)-px;
+      const dzMin=pz-(b.minZ-PR), dzMax=(b.maxZ+PR)-pz;
+      const m = Math.min(dxMin,dxMax,dzMin,dzMax);
+      if(m===dxMin)      bear.position.x = b.minX-PR;
+      else if(m===dxMax) bear.position.x = b.maxX+PR;
+      else if(m===dzMin) bear.position.z = b.minZ-PR;
+      else               bear.position.z = b.maxZ+PR;
+    }
+  }
+  for(const o of cylObs){
+    const dx=bear.position.x-o.x, dz=bear.position.z-o.z;
+    const dist=Math.hypot(dx,dz), min=o.r+PR;
+    if(dist<min && dist>.001){
+      bear.position.x = o.x+dx/dist*min;
+      bear.position.z = o.z+dz/dist*min;
+    }
+  }
+  const dc = Math.hypot(bear.position.x, bear.position.z);
+  if(dc > WORLD-2){
+    bear.position.x *= (WORLD-2)/dc;
+    bear.position.z *= (WORLD-2)/dc;
+  }
+}
+function waterAt(px,pz){
+  for(const w of waters) if(Math.hypot(px-w.x,pz-w.z) < w.r-.5) return w;
+  return null;
+}
+
+// ================================================================
+//  MİNİ HARİTA
+// ================================================================
+const mm = document.getElementById('minimap');
+const mmc = mm.getContext('2d');
+let mmTick = 0;
+function drawMinimap(){
+  const S=300, half=S/2, scale=(S*.46)/WORLD;
+  const mx=v=>half+v*scale, mz=v=>half+v*scale;
+  mmc.clearRect(0,0,S,S);
+  mmc.fillStyle = levelIdx===0 ? '#5c9a4a' : (levelIdx===1 ? '#41803a' : '#33613a');
+  mmc.beginPath(); mmc.arc(half,half,WORLD*scale,0,7); mmc.fill();
+  for(const r of roadsMM){
+    mmc.fillStyle = r.color;
+    mmc.fillRect(mx(r.x-r.w/2), mz(r.z-r.d/2), r.w*scale, r.d*scale);
+  }
+  mmc.fillStyle='#4fa6d8';
+  for(const w of waters){ mmc.beginPath(); mmc.arc(mx(w.x),mz(w.z),w.r*scale,0,7); mmc.fill(); }
+  mmc.fillStyle='rgba(120,90,55,.85)';
+  for(const b of boxObs){
+    mmc.fillRect(mx(b.minX), mz(b.minZ), (b.maxX-b.minX)*scale, (b.maxZ-b.minZ)*scale);
+  }
+  mmc.fillStyle='#ffd24a';
+  for(const c of coins){
+    if(c.userData.taken || !c.visible || c.userData.kind==='heart') continue;
+    mmc.beginPath(); mmc.arc(mx(c.position.x), mz(c.position.z), 3, 0, 7); mmc.fill();
+  }
+  mmc.font='15px sans-serif'; mmc.textAlign='center';
+  for(const k of keysArr){
+    if(k.userData.taken) continue;
+    mmc.fillText('🔑', mx(k.position.x), mz(k.position.z)+5);
+  }
+  for(const ch of chests){
+    if(ch.opened) continue;
+    mmc.fillText('📦', mx(ch.x), mz(ch.z)+5);
+  }
+  for(const k of cages){
+    if(k.freed) continue;
+    mmc.fillText('🐻', mx(k.x), mz(k.z)+6);
+  }
+  mmc.fillStyle = gateOpen ? '#7dff7d' : '#ffd24a';
+  mmc.fillText('⛩', mx(gatePos.x), mz(gatePos.z)+5);
+  mmc.fillStyle='rgba(255,255,255,.92)';
+  mmc.font='bold 11px sans-serif';
+  for(const l of landmarks) mmc.fillText(l.label, mx(l.x), mz(l.z)-6);
+  const px=mx(bear.position.x), pz=mz(bear.position.z);
+  mmc.save(); mmc.translate(px,pz); mmc.rotate(-bear.rotation.y);
+  mmc.fillStyle='#ff4040';
+  mmc.beginPath(); mmc.moveTo(0,-8); mmc.lineTo(5,6); mmc.lineTo(-5,6); mmc.closePath(); mmc.fill();
+  mmc.restore();
+  mmc.fillStyle='#fff'; mmc.font='bold 12px sans-serif';
+  mmc.fillText('K', half, 14);
+}
+
+// ================================================================
+//  İL HARİTASI
+// ================================================================
+function drawProvince(canvasId, activeIdx){
+  const cnv = document.getElementById(canvasId);
+  const c = cnv.getContext('2d');
+  const Wc=cnv.width, Hc=cnv.height;
+  c.clearRect(0,0,Wc,Hc);
+  c.fillStyle='#2e5a35'; c.strokeStyle='#8fd3a0'; c.lineWidth=3;
+  c.beginPath();
+  const shape=[[120,60],[240,30],[380,45],[500,80],[570,150],[560,240],[480,310],
+               [360,335],[230,325],[130,290],[70,210],[80,120]];
+  shape.forEach((p,i)=> i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));
+  c.closePath(); c.fill(); c.stroke();
+  c.fillStyle='rgba(255,255,255,.08)';
+  [[180,110],[300,90],[420,120],[250,200],[400,220]].forEach(p=>{
+    c.beginPath(); c.moveTo(p[0]-22,p[1]+14); c.lineTo(p[0],p[1]-16); c.lineTo(p[0]+22,p[1]+14);
+    c.closePath(); c.fill();
+  });
+  const nodes=[
+    { x:330, y:255, name:'Şehir Merkezi' },
+    { x:170, y:200, name:'Başkonuş' },
+    { x:430, y:130, name:'Tekir' }
+  ];
+  c.strokeStyle='rgba(255,210,74,.7)'; c.lineWidth=4; c.setLineDash([10,8]);
+  c.beginPath(); c.moveTo(nodes[0].x,nodes[0].y);
+  c.lineTo(nodes[1].x,nodes[1].y); c.lineTo(nodes[2].x,nodes[2].y); c.stroke();
+  c.setLineDash([]);
+  nodes.forEach((n,i)=>{
+    const active = i===activeIdx;
+    c.beginPath(); c.arc(n.x,n.y, active?14:9, 0, 7);
+    c.fillStyle = active ? '#ffd24a' : '#e8e0c8'; c.fill();
+    c.lineWidth=3; c.strokeStyle='#3a2a10'; c.stroke();
+    c.fillStyle='#fff'; c.font='bold 20px sans-serif'; c.textAlign='center';
+    c.fillText(n.name, n.x, n.y-20);
+    if(active){ c.font='26px sans-serif'; c.fillText('🐻', n.x, n.y+8); }
+  });
+  c.fillStyle='#ffe9b0'; c.font='bold 22px sans-serif'; c.textAlign='left';
+  c.fillText('KAHRAMANMARAŞ', 24, 34);
+  c.font='13px sans-serif'; c.fillStyle='rgba(255,255,255,.7)';
+  c.fillText('(stilize harita)', 24, 52);
+}
+drawProvince('provMap', 0);
+
+// ================================================================
+//  ANA GÜNCELLEME
+// ================================================================
+const clock = new THREE.Clock();
+const camTarget = new THREE.Vector3();
+let jumpWasDown = false;
+
+function spawnRipple(x,z){
+  const r = new THREE.Mesh(new THREE.RingGeometry(.35,.5,20), M.ring.clone());
+  r.rotation.x = -Math.PI/2;
+  r.position.set(x,.22,z);
+  add(r);
+  rings.push({ mesh:r, t:0 });
+}
+
+function update(dt){
+  invuln = Math.max(0, invuln-dt);
+  animT += dt;
+
+  // --- giriş ---
+  let ix=0, iz=0;
+  if(keys['KeyW']||keys['ArrowUp'])    iz-=1;
+  if(keys['KeyS']||keys['ArrowDown'])  iz+=1;
+  if(keys['KeyA']||keys['ArrowLeft'])  ix-=1;
+  if(keys['KeyD']||keys['ArrowRight']) ix+=1;
+  ix += joy.x; iz += joy.y;
+  const running = btn.run || keys['ShiftLeft'] || keys['ShiftRight'];
+  const water = waterAt(bear.position.x, bear.position.z);
+  const swimming = !!water;
+  const speed = swimming ? 4.2 : (running ? 12 : 7);
+
+  const mag = Math.min(1, Math.hypot(ix,iz));
+  if(mag > .05){
+    const ang = Math.atan2(ix,-iz) + camYaw + Math.PI;
+    const dirX=Math.sin(ang), dirZ=Math.cos(ang);
+    bear.position.x += dirX*speed*mag*dt;
+    bear.position.z += dirZ*speed*mag*dt;
+    const target = Math.atan2(dirX,dirZ);
+    let d = target - bear.rotation.y;
+    while(d>Math.PI) d-=Math.PI*2; while(d<-Math.PI) d+=Math.PI*2;
+    bear.rotation.y += d*Math.min(1,dt*12);
+    if(!swimming){
+      stepT += dt*(running?2:1.3);
+      if(onGround && stepT>.32){ stepT=0; sfx.step(); }
+    } else {
+      swimT += dt;
+      if(swimT>.5){ swimT=0; sfx.swim(); }
+    }
+    const s = Math.sin(animT*(running?16:11))*.55;
+    const u = bear.userData;
+    u.legL.rotation.x=s; u.legR.rotation.x=-s;
+    u.armL.rotation.x=-s; u.armR.rotation.x=s;
+  } else {
+    const u = bear.userData;
+    [u.legL,u.legR,u.armL,u.armR].forEach(m=> m.rotation.x*=.8);
+  }
+
+  pushOutBoxes();
+
+  // --- zıplama / yüzme / yerçekimi ---
+  const jumpDown = btn.jump || keys['Space'];
+  if(swimming){
+    if(!inWaterNow){ sfx.splash(); toast('🏊 Yüzüyorsun!', 1100); spawnRipple(bear.position.x, bear.position.z); }
+    const targetY = water.surface - .35;
+    vel.y += (targetY - bear.position.y)*8*dt - vel.y*4*dt;
+    if(jumpDown && !jumpWasDown){ vel.y = 6; sfx.splash(); spawnRipple(bear.position.x, bear.position.z); }
+    bear.position.y += vel.y*dt;
+    onGround = false;
+    bear.rotation.x = Math.sin(animT*4)*.12;
+    rippleT += dt;
+    if(rippleT > .45 && mag > .05){ rippleT = 0; spawnRipple(bear.position.x, bear.position.z); }
+  } else {
+    bear.rotation.x *= .8;
+    if(jumpDown && onGround){ vel.y=10.2; onGround=false; sfx.jump(); }
+    vel.y -= 24*dt;
+    bear.position.y += vel.y*dt;
+    const floorY = findFloor(bear.position.x, bear.position.y, bear.position.z);
+    if(bear.position.y <= floorY && vel.y <= 0){
+      bear.position.y = floorY; vel.y = 0; onGround = true;
+    } else onGround = false;
+    if(onGround && !wasGround) sfx.land();
+  }
+  if(!swimming && inWaterNow) sfx.splash();
+  inWaterNow = swimming;
+  wasGround = onGround;
+
+  // --- sihirli kutular ---
+  for(const mb of magicBoxes){
+    if(mb.bounce > 0){
+      mb.bounce -= dt;
+      mb.mesh.position.y = mb.y + Math.sin(Math.max(0,mb.bounce)*10)*.4;
+    }
+    if(mb.used) continue;
+    const dx=Math.abs(bear.position.x-mb.x), dz=Math.abs(bear.position.z-mb.z);
+    const headY = bear.position.y + PH;
+    const hitBelow = dx<mb.size*.7+PR*.5 && dz<mb.size*.7+PR*.5 &&
+                     vel.y>0 && headY>mb.y-mb.size/2 && headY<mb.y+mb.size/2;
+    const hitAbove = dx<mb.size*.7 && dz<mb.size*.7 &&
+                     vel.y<-2 && bear.position.y>mb.y && bear.position.y<mb.y+mb.size*1.6;
+    if(hitBelow || hitAbove){
+      mb.used = true; mb.bounce = .4;
+      mb.mesh.children[0].material = M.crate2;
+      sfx.boxHit();
+      mb.lockedCoins.forEach(c=>{ c.userData.locked=false; c.visible=true; });
+      toast('✨ Sihirli kutu! 3 altın çıktı!', 1400);
+      if(hitBelow) vel.y = -1;
+      if(hitAbove) vel.y = 7;
+    }
+  }
+
+  // --- anahtarlar ---
+  for(const k of keysArr){
+    if(k.userData.taken) continue;
+    k.rotation.y += dt*2.4;
+    k.position.y = k.userData.baseY + Math.sin(animT*2.6 + k.position.x)*.15;
+    if(bear.position.distanceTo(k.position) < 1.6){
+      k.userData.taken = true; k.visible = false;
+      keyCount++; updateHUD(); sfx.key();
+      toast('🔑 Anahtar bulundu! (' + keyCount + ' adet)', 1600);
+    }
+  }
+
+  // --- kilitli sandıklar: yaklaş + A + anahtar ---
+  for(const ch of chests){
+    if(ch.opened){
+      if(ch.openT < 1){
+        ch.openT += dt*2;
+        ch.lid.rotation.x = -Math.min(1,ch.openT)*1.9;
+      }
+      continue;
+    }
+    const d = Math.hypot(bear.position.x-ch.x, bear.position.z-ch.z);
+    if(d < 3.6){
+      if(Math.floor(animT*2)%2===0)
+        toast(keyCount>0 ? '📦 Sandığı açmak için A bas!' : '🔒 Bu sandık kilitli — 🔑 anahtar bul!', 700);
+      if(jumpDown && !jumpWasDown){
+        if(keyCount > 0){
+          keyCount--; ch.opened = true; ch.lock.visible = false;
+          sfx.chest();
+          ch.loot.forEach(l=>{ l.userData.locked=false; l.visible=true; });
+          toast('🎁 Hazine! 4 altın + 1 kalp!', 2200);
+          updateHUD();
+        } else sfx.locked();
+      }
+    }
+  }
+
+  // --- altın / kalp toplama ---
+  for(const c of coins){
+    if(c.userData.taken || c.userData.locked) continue;
+    if(c.userData.kind==='coin'){
+      c.rotation.y += dt*3;
+      c.position.y = c.userData.baseY + Math.sin(animT*2.4 + c.position.x)*.12;
+    } else {
+      c.position.y = c.userData.baseY + Math.sin(animT*3 + c.position.x)*.2;
+    }
+    if(bear.position.distanceTo(c.position) < 1.5){
+      c.userData.taken = true; c.visible = false;
+      if(c.userData.kind==='heart'){
+        if(lives < MAXLIFE){ lives++; toast('❤️ Can kazandın!', 1400); }
+        else toast('❤️ Canın zaten dolu!', 1200);
+        sfx.heart();
+      } else {
+        coinCount++; sfx.coin();
+      }
+      updateHUD();
+      checkObjectives();
+    }
+  }
+
+  // --- kafesler ---
+  for(const k of cages){
+    if(k.freed){
+      k.freeT += dt;
+      k.cub.position.y = .2 + Math.abs(Math.sin(k.freeT*6))*1.2;
+      k.cub.rotation.y += dt*4;
+      if(k.freeT > 2.2) k.mesh.visible = false;
+      continue;
+    }
+    const d = Math.hypot(bear.position.x-k.x, bear.position.z-k.z);
+    if(d < 4.2){
+      if(Math.floor(animT*2)%2===0) toast('🐻 Kurtarmak için A tuşuna bas!', 700);
+      if(jumpDown && !jumpWasDown && d < 3.6){
+        k.freed = true; k.freeT = 0; cubSaved++;
+        k.mesh.children.filter(m=>m!==k.cub && m.position.y>.2 && m.position.y<2.5)
+          .forEach(m=> m.visible=false);
+        boxObs = boxObs.filter(b=> !(Math.abs((b.minX+b.maxX)/2-k.x)<.1 && Math.abs((b.minZ+b.maxZ)/2-k.z)<.1));
+        sfx.rescue(); setTimeout(sfx.cubHi, 500);
+        toast('🎉 Yavru ayı kurtarıldı! (' + cubSaved + '/' + cubTotal + ')', 2000);
+        updateHUD();
+        checkObjectives();
+      }
+    }
+  }
+
+  // --- düşmanlar ---
+  for(const e of enemies){
+    if(e.dead) continue;
+    e.t += dt*e.speed*e.dir*.08;
+    if(e.t>1){ e.t=1; e.dir=-1; }
+    if(e.t<0){ e.t=0; e.dir=1; }
+    const prev = e.mesh.position.clone();
+    e.mesh.position.lerpVectors(e.a, e.b, e.t);
+    const mv = e.mesh.position.clone().sub(prev).setY(0);
+    if(mv.lengthSq()>1e-8) e.mesh.lookAt(e.mesh.position.clone().add(mv));
+    const d = bear.position.clone().setY(0).distanceTo(e.mesh.position.clone().setY(0));
+    if(d < 1.5){
+      if(vel.y < -2 && bear.position.y > 1.0){
+        e.dead = true; e.mesh.visible = false;
+        vel.y = 8.5; sfx.stomp();
+        toast('Kirpi ezildi! 🦔💥', 1100);
+      } else if(bear.position.y < 1.4){
+        hurt();
+        const push = bear.position.clone().sub(e.mesh.position).setY(0).normalize().multiplyScalar(2.5);
+        bear.position.add(push);
+      }
+    }
+  }
+
+  // --- atmosfer animasyonları ---
+  for(const cl2 of clouds){
+    cl2.mesh.position.x += cl2.speed*dt;
+    if(cl2.mesh.position.x > WORLD*1.1) cl2.mesh.position.x = -WORLD*1.1;
+  }
+  for(const bf of butterflies){
+    bf.t += dt;
+    bf.mesh.position.x = bf.cx + Math.sin(bf.t*.7+bf.ry)*4;
+    bf.mesh.position.z = bf.cz + Math.cos(bf.t*.5+bf.ry)*4;
+    bf.mesh.position.y = 1.6 + Math.sin(bf.t*1.7)*1;
+    bf.mesh.rotation.y = bf.t*.6;
+    const flap = Math.sin(bf.t*18)*1.1;
+    bf.w1.rotation.y = flap; bf.w2.rotation.y = -flap;
+  }
+  if(fireflies){
+    const pos = fireflies.pts.geometry.attributes.position;
+    for(let i=0;i<fireflies.n;i++){
+      const b = fireflies.base[i];
+      pos.setY(i, b.y + Math.sin(animT*1.6 + b.ph)*.6);
+      pos.setX(i, b.x + Math.sin(animT*.8 + b.ph*2)*.8);
+    }
+    pos.needsUpdate = true;
+    fireflies.pts.material.opacity = .55 + Math.sin(animT*3)*.35;
+  }
+  for(const ms2 of mists){
+    ms2.mesh.position.x += ms2.speed*dt;
+    if(ms2.mesh.position.x > WORLD) ms2.mesh.position.x = -WORLD;
+    ms2.mesh.lookAt(camera.position.x, ms2.mesh.position.y, camera.position.z);
+  }
+  for(let i=rings.length-1;i>=0;i--){
+    const r = rings[i];
+    r.t += dt;
+    const s = 1 + r.t*3.2;
+    r.mesh.scale.set(s,s,s);
+    r.mesh.material.opacity = Math.max(0, .5 - r.t*.55);
+    if(r.t > 1){ world.remove(r.mesh); rings.splice(i,1); }
+  }
+
+  // --- kapı ---
+  if(gateOpen && gate){
+    gate.position.y = Math.min(8, gate.position.y + dt*3);
+    if(bear.position.distanceTo(gatePos) < 4){ nextLevel(); return; }
+  } else if(gate){
+    const d = bear.position.distanceTo(gatePos);
+    if(d < 3.5){
+      const push = bear.position.clone().sub(gatePos).setY(0).normalize().multiplyScalar(3.6);
+      bear.position.copy(gatePos.clone().add(push));
+      if(Math.floor(animT)%3===0) toast('Önce görevleri tamamla! 🪙 🐻', 900);
+    }
+  }
+
+  bear.visible = invuln <= 0 || Math.floor(animT*12)%2===0;
+  jumpWasDown = jumpDown;
+
+  // --- kamera ---
+  const camDist = 9.5;
+  const cx2 = bear.position.x + Math.sin(camYaw)*camDist*Math.cos(camPitch);
+  const cz2 = bear.position.z + Math.cos(camYaw)*camDist*Math.cos(camPitch);
+  const cy2 = bear.position.y + 2 + Math.sin(camPitch)*camDist;
+  camera.position.lerp(new THREE.Vector3(cx2,cy2,cz2), Math.min(1,dt*6));
+  camTarget.lerp(bear.position.clone().add(new THREE.Vector3(0,1.6,0)), Math.min(1,dt*8));
+  camera.lookAt(camTarget);
+
+  if(++mmTick % 3 === 0) drawMinimap();
+}
+
+function checkObjectives(){
+  if(!gateOpen && objectivesDone()){
+    gateOpen = true; sfx.gate();
+    toast('✨ Kapı açıldı! Haritada ⛩ işaretine git!', 3400);
+  }
+}
+function nextLevel(){
+  levelIdx++;
+  stopMusic(); stopAmbient();
+  if(levelIdx >= LEVELS.length){
+    state='win';
+    document.getElementById('winText').textContent =
+      'Şehir Merkezi, Başkonuş ve Tekir tamamlandı! Tüm altınlar toplandı, tüm sandıklar açıldı, 10 yavru kurtarıldı. ' +
+      'Kahramanmaraş artık sana emanet. 🐻🪙🔑🏔️';
+    gameUI(false); show('winScreen'); sfx.win();
+    return;
+  }
+  state='trans';
+  gameUI(false);
+  document.getElementById('transTitle').textContent = LEVELS[levelIdx].name;
+  document.getElementById('transText').textContent = LEVELS[levelIdx].intro;
+  drawProvince('provMap2', levelIdx);
+  show('transScreen');
+  sfx.win();
+}
+
+// ================================================================
+//  DÖNGÜ & BAŞLATMA
+// ================================================================
+function loop(){
+  requestAnimationFrame(loop);
+  const dt = Math.min(clock.getDelta(), .05);
+  if(state==='play') update(dt);
+  renderer.render(scene, camera);
+}
+loop();
+
+function enterLevel(){
+  loadLevel(levelIdx);
+  hide('menu'); hide('transScreen'); hide('overScreen'); hide('winScreen');
+  gameUI(true);
+  state='play';
+  startMusic(levelIdx);
+  startAmbient(levelIdx);
+  toast(LEVELS[levelIdx].name + ' — 🪙 topla, 🔑 bul, 📦 aç, 🐻 kurtar!', 3200);
+}
+document.getElementById('btnStart').onclick = ()=>{ audio(); resetRun(); enterLevel(); };
+document.getElementById('btnGo').onclick    = ()=>{ enterLevel(); };
+document.getElementById('btnRetry').onclick = ()=>{ resetRun(); enterLevel(); };
+document.getElementById('btnAgain').onclick = ()=>{ resetRun(); enterLevel(); };
+
+(function menuCam(){
+  if(state==='menu'){
+    const t = performance.now()*.00012;
+    camera.position.set(Math.cos(t)*36, 17, Math.sin(t)*36);
+    camera.lookAt(0,2,0);
+  }
+  requestAnimationFrame(menuCam);
+})();
+</script>
+</body>
+</html>
